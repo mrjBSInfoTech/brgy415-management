@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /public/
+Disallow: /private/
+
+Sitemap: https://www.brgyinfo.online/sitemap.xml
