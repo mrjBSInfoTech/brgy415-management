@@ -85,9 +85,6 @@ function AccessForm({
       setError("");
     } else if (mode === "edit" && selectedOfficial) {
       // Edit mode - prefill with existing account data
-      if (!selectedOfficial.official_account_id) {
-        console.warn("Edit mode requested but account_id not found in selectedOfficial:", selectedOfficial);
-      }
       setFormData({
         password: "",
         confirmPassword: "",

@@ -113,3 +113,43 @@ export const isAuthenticated = () => {
 export const getToken = () => {
   return authGetToken("public");
 };
+
+// SEND REGISTRATION OTP
+export const sendRegisterOtp = async (formData) => {
+  try {
+    const res = await api.post("/login/register/send-otp", formData, { timeout: 15000 });
+    return res.data;
+  } catch (error) {
+    handleError(error);
+  }
+};
+
+// VERIFY REGISTRATION OTP
+export const verifyRegisterOtp = async ({ email, otp }) => {
+  try {
+    const res = await api.post("/login/register/verify-otp", { email, otp });
+    return res.data;
+  } catch (error) {
+    handleError(error);
+  }
+};
+
+// SEND FORGOT PASSWORD OTP
+export const sendForgotPasswordOtp = async (email) => {
+  try {
+    const res = await api.post("/login/forgot-password/send-otp", { email }, { timeout: 15000 });
+    return res.data;
+  } catch (error) {
+    handleError(error);
+  }
+};
+
+// RESET PASSWORD WITH OTP
+export const resetPasswordWithOtp = async ({ email, otp, newPassword }) => {
+  try {
+    const res = await api.post("/login/forgot-password/reset", { email, otp, newPassword });
+    return res.data;
+  } catch (error) {
+    handleError(error);
+  }
+};

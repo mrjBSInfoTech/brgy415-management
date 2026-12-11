@@ -79,7 +79,6 @@ export default function Concern() {
       setLoading(true);
       setConcernErrorMessage("");
       const data = await fetchConcerns();
-      console.log("Concerns loaded:", data);
       setConcerns(data || []);
       setConnectionError(false);
     } catch (err) {

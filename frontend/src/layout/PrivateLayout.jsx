@@ -90,7 +90,7 @@ export default function DashboardLayout({ children }) {
   const handleClose = () => setOpen(false);
   const [openInfoDialog, setOpenInfoDialog] = useState(false);
   const openMenu = Boolean(anchorEl);
-  const { barangayInfo, privateTheme: theme } = useBarangayTheme();
+  const { privateTheme: theme } = useBarangayTheme();
 
   useEffect(() => {
     const storedUser = localStorage.getItem("private_username");
@@ -243,7 +243,7 @@ export default function DashboardLayout({ children }) {
           fontSize: 22,
         }}
       >
-        {barangayInfo.brgy_name || "Barangay..."}
+        Barangay 415, Zone 42
       </Typography>
     ),
     homeUrl: "/dashboard",

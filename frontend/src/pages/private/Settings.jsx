@@ -852,10 +852,10 @@ export default function Settings() {
               </Box>
               <Box>
                 <Typography variant="body1" fontWeight="700">
-                  {brgyInfo?.brgy_name || "Barangay Name"}
+                  Barangay Information
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  Alter mission, vision, history, logo, and color scheme.
+                  Alter mission, vision, history, and color scheme.
                 </Typography>
               </Box>
             </Box>

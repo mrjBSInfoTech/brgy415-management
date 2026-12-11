@@ -169,7 +169,7 @@ export default function Concerns() {
   if (!isOnline || connectionError) {
     return (
       <Box sx={{ minWidth: 0 }}>
-        <Helmet titleTemplate="%s - Error">
+        <Helmet titleTemplate="%s - Barangay 415 Zone 42">
           <title>Concerns</title>
         </Helmet>
         <ErrorCard title="Concerns Page Unavailable" onRetry={loadOtherInfo} />
@@ -179,7 +179,7 @@ export default function Concerns() {
 
   return (
     <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc", display: "flex", flexDirection: "column" }}>
-      <Helmet titleTemplate={`%s - ${barangayInfo?.brgy_name || "Barangay 415"}`}>
+      <Helmet titleTemplate="%s - Barangay 415 Zone 42">
         <title>Concerns</title>
       </Helmet>
 

@@ -1,45 +1,58 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
 import {
   Alert,
-  Slide,
-  TextField,
-  Button,
-  Typography,
-  Paper,
   Box,
+  Button,
   Checkbox,
+  CircularProgress,
+  Divider,
   FormControlLabel,
-  Link as MuiLink,
-  InputAdornment,
   IconButton,
+  InputAdornment,
+  Link as MuiLink,
+  Slide,
   Snackbar,
-  useTheme,
-  useMediaQuery,
+  TextField,
+  Typography,
 } from "@mui/material";
 import {
+  Call as CallIcon,
+  Email as EmailIcon,
+  Lock as LockIcon,
+  Person as PersonIcon,
+  PersonAddAlt1Rounded as PersonAddIcon,
   Visibility,
   VisibilityOff,
-  Person as PersonIcon,
-  Lock as LockIcon,
-  Email as EmailIcon,
-  Call as CallIcon,
 } from "@mui/icons-material";
-import { registerUser } from "../../api/public/authenticationAPI";
-import { fetchBrgyInfo } from "../../api/public/infoAPI";
-import BarangayIcon from "../../assets/BarangayIcon.png";
+import { sendRegisterOtp } from "../../api/public/authenticationAPI";
+import AuthShell from "../../components/public/AuthShell";
+import ErrorCard from "../../components/public/ErrorCard";
 
 // Slide Transition for Snackbar
 function SlideTransition(props) {
   return <Slide {...props} direction="up" />;
 }
 
+const inputSx = {
+  "& .MuiOutlinedInput-root": {
+    borderRadius: "12px",
+    bgcolor: "#f8fafc",
+    transition: "all 0.2s ease",
+    "&:hover fieldset": {
+      borderColor: "var(--primary-color)",
+    },
+    "&.Mui-focused": {
+      bgcolor: "#ffffff",
+    },
+  },
+};
+
+const REGISTER_STEPS = ["Account Details", "Verify Email", "Approval"];
+
 const Register = () => {
-  const [barangayInfo, setBarangayInfo] = useState({});
-  const [connectionError, setConnectionError] = useState(false);
   const [isOnline, setIsOnline] = useState(
-    typeof navigator !== "undefined" ? navigator.onLine !== false : true
+    typeof navigator !== "undefined" ? navigator.onLine !== false : true,
   );
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -52,38 +65,13 @@ const Register = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
+  const [snackbarSeverity, setSnackbarSeverity] = useState("success");
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
-  const isSmallMobile = useMediaQuery(theme.breakpoints.down("sm"));
-
-  const loadAboutData = async () => {
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
-      setIsOnline(false);
-      setConnectionError(true);
-      return;
-    }
-
-    try {
-      setConnectionError(false);
-      const brgyData = await fetchBrgyInfo();
-      setBarangayInfo(brgyData || {});
-    } catch (err) {
-      console.error("Error loading barangay info:", err);
-      setConnectionError(true);
-    }
-  };
 
   useEffect(() => {
-    const handleOnline = () => {
-      setIsOnline(true);
-      loadAboutData();
-    };
-    const handleOffline = () => {
-      setIsOnline(false);
-      setConnectionError(true);
-    };
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
 
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
@@ -93,34 +81,10 @@ const Register = () => {
     };
   }, []);
 
-  // Handle Enter key register
-  useEffect(() => {
-    const handleKeyDown = (event) => {
-      if (event.key === "Enter" && !isLoading) {
-        event.preventDefault();
-        handleRegister();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [
-    firstName,
-    lastName,
-    email,
-    contact,
-    password,
-    confirmPassword,
-    consentAccepted,
-    isLoading,
-  ]);
-
   // Snackbar handlers
-  const showSnackbar = (message) => {
+  const showSnackbar = (message, severity = "success") => {
     setSnackbarMessage(message);
+    setSnackbarSeverity(severity);
     setSnackbarOpen(true);
   };
 
@@ -129,50 +93,63 @@ const Register = () => {
     setSnackbarOpen(false);
   };
 
-  const handleRegister = async () => {
+  const getSeverityColor = (severity) => {
+    switch (severity) {
+      case "success":
+        return "success.main";
+      case "error":
+        return "error.main";
+      default:
+        return "success.main";
+    }
+  };
+
+  const handleRegister = async (e) => {
+    if (e) e.preventDefault();
+    if (isLoading) return;
+
     if (
-      !firstName ||
-      !lastName ||
-      !email ||
-      !contact ||
+      !firstName.trim() ||
+      !lastName.trim() ||
+      !email.trim() ||
+      !contact.trim() ||
       !password ||
       !confirmPassword
     ) {
-      showSnackbar("❌ Please fill in all fields");
+      showSnackbar("Please fill in all fields.", "error");
       return;
     }
 
     if (password !== confirmPassword) {
-      showSnackbar("❌ Passwords do not match");
+      showSnackbar("Passwords do not match.", "error");
       return;
     }
 
     if (password.length < 6) {
-      showSnackbar("❌ Password must be at least 6 characters");
+      showSnackbar("Password must be at least 6 characters.", "error");
       return;
     }
 
     if (!consentAccepted) {
       showSnackbar(
-        "❌ Please agree to the Terms of Service and Data Privacy Policy (RA 10173) to create an account.",
+        "Please agree to the Terms of Service and Data Privacy Policy (RA 10173) to create an account.",
+        "error",
       );
       return;
     }
 
     setIsLoading(true);
     try {
-      const response = await registerUser({
-        first_name: firstName,
-        last_name: lastName,
-        email,
-        contact,
+      const formPayload = {
+        first_name: firstName.trim(),
+        last_name: lastName.trim(),
+        email: email.trim(),
+        contact: contact.trim(),
         password,
         consent_accepted: true,
         consent_version: "1.0",
-      });
-      console.log("Register response:", response);
-
-      showSnackbar("✅ Registration Successful!");
+      };
+      await sendRegisterOtp(formPayload);
 
       // Clear form
       setFirstName("");
@@ -183,252 +160,168 @@ const Register = () => {
       setConfirmPassword("");
       setConsentAccepted(false);
 
-      setTimeout(() => {
-        navigate("/public/success");
-      }, 1500);
+      navigate("/public/register-verify", {
+        state: { email: formPayload.email, formData: formPayload },
+      });
     } catch (error) {
       console.error("Register error:", error);
-
-      // Extract error message from different possible locations
       const errorMessage =
         error.response?.data?.message || error.message || "Registration failed";
-
-      showSnackbar(`❌ ${errorMessage}`);
+      showSnackbar(errorMessage, "error");
     } finally {
       setIsLoading(false);
     }
   };
 
-  if (!isOnline || connectionError) {
+  if (!isOnline) {
     return (
-      <Helmet titleTemplate="%s - Error">
-        <title>Register</title>
-      </Helmet>
+      <AuthShell pageTitle="Register" showBackHome>
+        <ErrorCard
+          title="Connection Unavailable"
+          onRetry={() => window.location.reload()}
+        />
+      </AuthShell>
     );
   }
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        minHeight: "100vh",
-        background: "var(--primary-color)",
-        overflow: "hidden",
-      }}
+    <AuthShell
+      pageTitle="Register"
+      heading="Create Account"
+      subheading="Fill in your details below. We'll send a 6-digit code to verify your email."
+      icon={<PersonAddIcon sx={{ fontSize: 28 }} />}
+      steps={REGISTER_STEPS}
+      activeStep={0}
+      maxWidth={600}
     >
-      <Helmet titleTemplate={`%s - ${barangayInfo?.brgy_name || "Barangay"}`}>
-        <title>Register</title>
-      </Helmet>
-      <Box
-        sx={{
-          flex: 1,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: isSmallMobile ? 2 : isMobile ? 3 : 4,
-          minHeight: "100vh",
-          order: isMobile ? 1 : 0,
-          backgroundColor: "transparent",
-        }}
-      >
-        <Paper
-          elevation={24}
+      <Box component="form" onSubmit={handleRegister} noValidate>
+        <Box
           sx={{
-            padding: isSmallMobile ? 3 : isMobile ? 4 : 5,
-            borderRadius: "20px",
-            width: "100%",
-            maxWidth: "700px",
-            background: "white",
-            boxShadow: "0px 20px 60px rgba(0, 0, 0, 0.3)",
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+            gap: 2,
+            mb: 2,
           }}
         >
-          {/* Title */}
-          <Typography
-            variant="h4"
-            sx={{
-              fontWeight: "bold",
-              mb: 1,
-              textAlign: "center",
-              color: "#333",
+          <TextField
+            fullWidth
+            label="First Name"
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+            disabled={isLoading}
+            sx={inputSx}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <PersonIcon sx={{ color: "var(--primary-color)", fontSize: 20 }} />
+                </InputAdornment>
+              ),
             }}
-          >
-            Create Account
-          </Typography>
-          <Box
-            sx={{
-              width: "100%",
-              maxWidth: "640px",
-              display: "grid",
-              gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
-              gap: 2,
-              mb: 3,
+          />
+
+          <TextField
+            fullWidth
+            label="Last Name"
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+            disabled={isLoading}
+            sx={inputSx}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <PersonIcon sx={{ color: "var(--primary-color)", fontSize: 20 }} />
+                </InputAdornment>
+              ),
             }}
-          >
-            {/* First Name Field */}
-            <TextField
-              fullWidth
-              label="First Name"
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
-              margin="normal"
-              variant="outlined"
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <PersonIcon sx={{ color: "var(--primary-color)" }} />
-                  </InputAdornment>
-                ),
-              }}
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: "12px",
-                  "&:hover fieldset": {
-                    borderColor: "var(--primary-color)",
-                  },
-                },
-              }}
-              disabled={isLoading}
-            />
-            {/* Last Name Field */}
-            <TextField
-              fullWidth
-              label="Last Name"
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
-              margin="normal"
-              variant="outlined"
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <PersonIcon sx={{ color: "var(--primary-color)" }} />
-                  </InputAdornment>
-                ),
-              }}
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: "12px",
-                  "&:hover fieldset": {
-                    borderColor: "var(--primary-color)",
-                  },
-                },
-              }}
-              disabled={isLoading}
-            />
-            {/* Email Field */}
-            <TextField
-              fullWidth
-              label="Email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              margin="normal"
-              variant="outlined"
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <EmailIcon sx={{ color: "var(--primary-color)" }} />
-                  </InputAdornment>
-                ),
-              }}
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: "12px",
-                  "&:hover fieldset": {
-                    borderColor: "var(--primary-color)",
-                  },
-                },
-              }}
-              disabled={isLoading}
-            />
-            {/* Contact Field */}
-            <TextField
-              fullWidth
-              label="Contact"
-              value={contact}
-              onChange={(e) => setContact(e.target.value)}
-              margin="normal"
-              variant="outlined"
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <CallIcon sx={{ color: "var(--primary-color)" }} />
-                  </InputAdornment>
-                ),
-              }}
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: "12px",
-                  "&:hover fieldset": {
-                    borderColor: "var(--primary-color)",
-                  },
-                },
-              }}
-              disabled={isLoading}
-            />
+          />
 
-            {/* Password Field */}
-            <TextField
-              fullWidth
-              label="Password"
-              type={showPassword ? "text" : "password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              margin="normal"
-              variant="outlined"
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <LockIcon sx={{ color: "var(--primary-color)" }} />
-                  </InputAdornment>
-                ),
-              }}
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: "12px",
-                  "&:hover fieldset": {
-                    borderColor: "var(--primary-color)",
-                  },
-                },
-              }}
-              disabled={isLoading}
-            />
+          <TextField
+            fullWidth
+            label="Email Address"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            disabled={isLoading}
+            sx={inputSx}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <EmailIcon sx={{ color: "var(--primary-color)", fontSize: 20 }} />
+                </InputAdornment>
+              ),
+            }}
+          />
 
-            {/* Confirm Password Field */}
-            <TextField
-              fullWidth
-              label="Confirm Password"
-              type={showConfirmPassword ? "text" : "password"}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              margin="normal"
-              variant="outlined"
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <LockIcon sx={{ color: "var(--primary-color)" }} />
-                  </InputAdornment>
-                ),
-              }}
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: "12px",
-                  "&:hover fieldset": {
-                    borderColor: "var(--primary-color)",
-                  },
-                },
-              }}
-              disabled={isLoading}
-            />
-          </Box>
+          <TextField
+            fullWidth
+            label="Contact Number"
+            value={contact}
+            onChange={(e) => setContact(e.target.value)}
+            disabled={isLoading}
+            sx={inputSx}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <CallIcon sx={{ color: "var(--primary-color)", fontSize: 20 }} />
+                </InputAdornment>
+              ),
+            }}
+          />
 
-          {/* Data Privacy Consent (RA 10173) */}
+          <TextField
+            fullWidth
+            label="Password"
+            type={showPassword ? "text" : "password"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            disabled={isLoading}
+            sx={inputSx}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <LockIcon sx={{ color: "var(--primary-color)", fontSize: 20 }} />
+                </InputAdornment>
+              ),
+            }}
+          />
+
+          <TextField
+            fullWidth
+            label="Confirm Password"
+            type={showConfirmPassword ? "text" : "password"}
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            disabled={isLoading}
+            sx={inputSx}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <LockIcon sx={{ color: "var(--primary-color)", fontSize: 20 }} />
+                </InputAdornment>
+              ),
+            }}
+          />
+        </Box>
+
+        {/* Data Privacy Consent (RA 10173) */}
+        <Box
+          sx={{
+            p: 1.5,
+            mb: 2.5,
+            borderRadius: "12px",
+            bgcolor: "#f8fafc",
+            border: "1px solid #e2e8f0",
+          }}
+        >
           <FormControlLabel
             control={
               <Checkbox
                 checked={consentAccepted}
                 onChange={(e) => setConsentAccepted(e.target.checked)}
                 disabled={isLoading}
+                size="small"
                 sx={{
+                  pt: 0.25,
                   color: "var(--primary-color)",
                   "&.Mui-checked": { color: "var(--primary-color)" },
                 }}
@@ -437,7 +330,7 @@ const Register = () => {
             label={
               <Typography
                 variant="body2"
-                sx={{ color: "#555", fontSize: "0.85rem" }}
+                sx={{ color: "#475569", fontSize: "0.82rem", lineHeight: 1.5 }}
               >
                 I have read and agree to the{" "}
                 <MuiLink
@@ -465,79 +358,64 @@ const Register = () => {
                 data.
               </Typography>
             }
-            sx={{ alignItems: "flex-start", mt: 0.5, ml: 0, mb: 2 }}
+            sx={{ alignItems: "flex-start", m: 0 }}
           />
+        </Box>
 
-          {/* Register Button */}
-          <Button
-            fullWidth
-            variant="contained"
-            size="large"
-            onClick={handleRegister}
-            disabled={isLoading}
-            sx={{
+        <Button
+          type="submit"
+          fullWidth
+          variant="contained"
+          size="large"
+          disabled={isLoading}
+          startIcon={isLoading ? <CircularProgress size={18} color="inherit" /> : undefined}
+          sx={{
+            background: "var(--primary-color)",
+            color: "#ffffff",
+            fontWeight: 700,
+            py: 1.45,
+            borderRadius: "12px",
+            fontSize: "0.975rem",
+            textTransform: "none",
+            boxShadow: "0 8px 20px rgba(30, 31, 135, 0.22)",
+            transition: "all 0.2s ease",
+            "&:hover": {
+              filter: "brightness(0.9)",
+              transform: "translateY(-1px)",
+            },
+            "&.Mui-disabled": {
               background: "var(--primary-color)",
-              color: "white",
-              fontWeight: "600",
-              padding: "12px 24px",
-              borderRadius: "12px",
-              mb: 2,
-              fontSize: "1rem",
-              transition: "all 0.3s ease",
-              textTransform: "none",
-              "&:hover": {
-                boxShadow: "0px 10px 25px rgba(70, 106, 190, 0.4)",
-                transform: "translateY(-2px)",
-                filter: "brightness(0.85)",
-              },
-              "&:disabled": {
-                background: "#ccc",
-              },
-            }}
-          >
-            {isLoading ? "Creating Account..." : "Register"}
-          </Button>
+              color: "#ffffff",
+              opacity: 0.65,
+            },
+          }}
+        >
+          {isLoading ? "Sending Verification Code..." : "Continue & Verify Email"}
+        </Button>
+      </Box>
 
-          {/* Divider */}
+      <Divider sx={{ my: 3 }}>
+        <Typography variant="caption" sx={{ color: "#94a3b8", fontWeight: 600 }}>
+          OR
+        </Typography>
+      </Divider>
+
+      <Box sx={{ textAlign: "center" }}>
+        <Typography variant="body2" sx={{ color: "#475569" }}>
+          Already have an account?{" "}
           <Box
+            component={Link}
+            to="/public/login"
             sx={{
-              display: "flex",
-              alignItems: "center",
-              mb: 2,
-              gap: 1,
+              color: "var(--primary-color)",
+              fontWeight: 700,
+              textDecoration: "none",
+              "&:hover": { textDecoration: "underline" },
             }}
           >
-            <Box sx={{ flex: 1, height: "1px", background: "#ddd" }} />
-            <Typography sx={{ color: "#999", fontSize: "0.85rem" }}>
-              OR
-            </Typography>
-            <Box sx={{ flex: 1, height: "1px", background: "#ddd" }} />
+            Sign in here
           </Box>
-
-          {/* Login Link */}
-          <Box sx={{ textAlign: "center" }}>
-            <Typography sx={{ color: "#666", fontSize: "0.95rem" }}>
-              Already have an account?{" "}
-              <Link
-                to="/public/login"
-                style={{
-                  color: "var(--primary-color)",
-                  fontWeight: "600",
-                  textDecoration: "none",
-                  cursor: "pointer",
-                }}
-                onMouseEnter={(e) => {
-                  e.target.style.textDecoration = "underline";
-                }}
-                onMouseLeave={(e) => {
-                  e.target.style.textDecoration = "none";
-                }}
-              >
-                Sign in here
-              </Link>
-            </Typography>
-          </Box>
-        </Paper>
+        </Typography>
       </Box>
 
       {/* Snackbar */}
@@ -550,13 +428,20 @@ const Register = () => {
       >
         <Alert
           onClose={closeSnackbar}
-          severity={snackbarMessage.includes("✅") ? "success" : "error"}
-          sx={{ width: "100%", borderRadius: "12px", boxShadow: 2 }}
+          severity={snackbarSeverity}
+          sx={{
+            width: "100%",
+            backgroundColor: getSeverityColor(snackbarSeverity),
+            color: "#fff",
+            "& .MuiAlert-icon": {
+              color: "#fff",
+            },
+          }}
         >
           {snackbarMessage}
         </Alert>
       </Snackbar>
-    </Box>
+    </AuthShell>
   );
 };
 

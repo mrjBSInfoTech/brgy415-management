@@ -60,7 +60,6 @@ export default function Household() {
   const loadResidents = async () => {
     try {
       const data = await fetchResidents();
-      console.log("Residents loaded:", data);
       setResidents(data || []);
     } catch (err) {
       console.error("Error loading residents:", err);

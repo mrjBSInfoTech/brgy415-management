@@ -11,7 +11,6 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import { useBarangayTheme } from "../../theme/BarangayThemeContext";
 import { fetchBrgyInfo } from "../../api/private/brgyInfoAPI";
 import Footer from "../../components/public/Footer";
 import ErrorCard from "../../components/public/ErrorCard";
@@ -24,12 +23,11 @@ import SecurityOutlinedIcon from "@mui/icons-material/SecurityOutlined";
 import HelpOutlineOutlinedIcon from "@mui/icons-material/HelpOutlineOutlined";
 
 export default function TermsOfService() {
-  const { barangayInfo } = useBarangayTheme();
   const [connectionError, setConnectionError] = useState(false);
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== "undefined" ? navigator.onLine !== false : true
   );
-  const brgyName = barangayInfo.brgy_name || "this Barangay ";
+  const brgyName = "Barangay 415, Zone 42";
 
   const checkConnection = async () => {
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
@@ -119,7 +117,7 @@ export default function TermsOfService() {
   if (!isOnline || connectionError) {
     return (
       <Box sx={{ minWidth: 0 }}>
-        <Helmet titleTemplate="%s - Error">
+        <Helmet titleTemplate="%s - Barangay 415 Zone 42">
           <title>Terms of Service</title>
         </Helmet>
         <ErrorCard title="Terms of Service Unavailable" onRetry={checkConnection} />
@@ -136,7 +134,7 @@ export default function TermsOfService() {
         flexDirection: "column",
       }}
     >
-      <Helmet titleTemplate={`%s - ${barangayInfo.brgy_name}`}>
+      <Helmet titleTemplate="%s - Barangay 415 Zone 42">
         <title>Terms of Service</title>
       </Helmet>
 
@@ -186,7 +184,7 @@ export default function TermsOfService() {
             <Divider />
 
             <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7 }}>
-              By creating a citizen account or using the <strong>{barangayInfo.brgy_name || "this Barangay "} Public Portal</strong>{" "}
+              By creating a citizen account or using the <strong>{brgyName} Public Portal</strong>{" "}
               (Sampaloc, Manila), you agree to follow these Terms of Service and acknowledge how your
               personal information is handled under our Data Privacy Policy (RA 10173).
             </Typography>

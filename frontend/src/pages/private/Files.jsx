@@ -76,9 +76,7 @@ export default function Files() {
     try {
       setLoading(true);
       setFilesErrorMessage("");
-      console.log("Loading all files...");
       const response = await fetchFiles();
-      console.log("Files response:", response);
       if (response && response.data) {
         setFiles(Array.isArray(response.data) ? response.data : []);
         setConnectionError(false);
@@ -142,7 +140,6 @@ export default function Files() {
   // 🗑️ Submit Delete for Files
   const handleDeleteFiles = async (id) => {
     try {
-      console.log("Deleting file with ID:", id);
       await deleteFile(id);
       showSnackbar("✓ File Deletion Complete", "success");
       await loadFiles();

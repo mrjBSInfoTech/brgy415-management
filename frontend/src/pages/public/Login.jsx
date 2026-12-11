@@ -1,40 +1,51 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
 import {
+  Alert,
   Box,
   Button,
-  Container,
+  CircularProgress,
+  Divider,
+  IconButton,
+  InputAdornment,
+  Slide,
+  Snackbar,
+  Stack,
   TextField,
   Typography,
-  Paper,
-  Snackbar,
-  Alert,
-  Slide,
-  InputAdornment,
-  IconButton,
-  useTheme,
-  useMediaQuery,
 } from "@mui/material";
 import {
+  Email as EmailIcon,
+  Lock as LockIcon,
+  LoginRounded as LoginRoundedIcon,
   Visibility,
   VisibilityOff,
-  Person as PersonIcon,
-  Lock as LockIcon,
 } from "@mui/icons-material";
 import { loginUser } from "../../api/public/authenticationAPI";
-import { fetchBrgyInfo } from "../../api/public/infoAPI";
-import BarangayIcon from "../../assets/BarangayIcon.png";
-import { clearAuthData, isAuthenticated, setToken } from "../../utils/auth";
+import { clearAuthData, setToken } from "../../utils/auth";
+import AuthShell from "../../components/public/AuthShell";
+import ErrorCard from "../../components/public/ErrorCard";
 
 // Slide Transition for Snackbar
 function SlideTransition(props) {
   return <Slide {...props} direction="up" />;
 }
 
+const inputSx = {
+  "& .MuiOutlinedInput-root": {
+    borderRadius: "12px",
+    bgcolor: "#f8fafc",
+    transition: "all 0.2s ease",
+    "&:hover fieldset": {
+      borderColor: "var(--primary-color)",
+    },
+    "&.Mui-focused": {
+      bgcolor: "#ffffff",
+    },
+  },
+};
+
 const Login = () => {
-  const [barangayInfo, setBarangayInfo] = useState({});
-  const [connectionError, setConnectionError] = useState(false);
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== "undefined" ? navigator.onLine !== false : true,
   );
@@ -46,37 +57,10 @@ const Login = () => {
   const [snackbarSeverity, setSnackbarSeverity] = useState("success");
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
-  const theme = useTheme();
-
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
-  const isSmallMobile = useMediaQuery(theme.breakpoints.down("sm"));
-
-  const loadAboutData = async () => {
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
-      setIsOnline(false);
-      setConnectionError(true);
-      return;
-    }
-
-    try {
-      setConnectionError(false);
-      const brgyData = await fetchBrgyInfo();
-      setBarangayInfo(brgyData || {});
-    } catch (err) {
-      console.error("Error loading barangay info:", err);
-      setConnectionError(true);
-    }
-  };
 
   useEffect(() => {
-    const handleOnline = () => {
-      setIsOnline(true);
-      loadAboutData();
-    };
-    const handleOffline = () => {
-      setIsOnline(false);
-      setConnectionError(true);
-    };
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
 
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
@@ -86,26 +70,10 @@ const Login = () => {
     };
   }, []);
 
-  // Handle Enter key login
-  useEffect(() => {
-    const handleKeyDown = (event) => {
-      if (event.key === "Enter" && !isLoading) {
-        event.preventDefault();
-        handleLogin();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [email, password, isLoading]);
-
   // Snackbar handlers
   const showSnackbar = (message, severity = "success") => {
     setSnackbarMessage(message);
-    setSnackbarSeverity(severity); // Set it to "success" or "error"
+    setSnackbarSeverity(severity);
     setSnackbarOpen(true);
   };
 
@@ -117,23 +85,26 @@ const Login = () => {
   const getSeverityColor = (severity) => {
     switch (severity) {
       case "success":
-        return "success.main"; // Green
+        return "success.main";
       case "error":
-        return "error.main"; // Red
+        return "error.main";
       default:
-        return "success.main"; // Green
+        return "success.main";
     }
   };
 
-  const handleLogin = async () => {
-    if (!email || !password) {
+  const handleLogin = async (e) => {
+    if (e) e.preventDefault();
+    if (isLoading) return;
+
+    if (!email.trim() || !password) {
       showSnackbar("Please fill in all fields", "error");
       return;
     }
 
     setIsLoading(true);
     try {
-      const data = await loginUser({ email: email, password });
+      const data = await loginUser({ email: email.trim(), password });
 
       clearAuthData("public");
       setToken("public");
@@ -161,283 +132,153 @@ const Login = () => {
     }
   };
 
-  if (!isOnline || connectionError) {
+  if (!isOnline) {
     return (
-      <Helmet titleTemplate="%s - Error">
-        <title>Login</title>
-      </Helmet>
+      <AuthShell pageTitle="Login" showBackHome>
+        <ErrorCard
+          title="Connection Unavailable"
+          onRetry={() => window.location.reload()}
+        />
+      </AuthShell>
     );
   }
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        minHeight: "100vh",
-        background: "var(--primary-color)",
-        overflow: "hidden",
-      }}
+    <AuthShell
+      pageTitle="Login"
+      heading="Welcome Back"
+      subheading="Sign in to access your citizen account and barangay services."
+      icon={<LoginRoundedIcon sx={{ fontSize: 28 }} />}
+      maxWidth={450}
     >
-      <Helmet titleTemplate={`%s - ${barangayInfo.brgy_name || "Barangay"}`}>
-        <title>Login</title>
-      </Helmet>
-      {/* LEFT SIDE - ICON ONLY (Hidden on mobile) */}
-      {!isMobile && (
-        <Box
-          sx={{
-            flex: 1,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 4,
-            position: "relative",
-            overflow: "hidden",
-            //boxShadow: "10px 0px 50px rgba(0, 0, 0, 0.5)",
-          }}
-        >
-          <Box
-            sx={{
-              backgroundColor: "white",
-              borderRadius: "50%",
-              width: 500,
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-            }}
-          >
-            <img
-              src={BarangayIcon}
-              alt="Barangay Logo"
-              style={{ height: "500px", width: "auto" }}
-            />
-          </Box>
-        </Box>
-      )}
-
-      {/* RIGHT SIDE - LOGIN FORM */}
-      <Box
-        sx={{
-          flex: 1,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: isSmallMobile ? 2 : isMobile ? 3 : 4,
-          minHeight: "100vh",
-          backgroundColor: "white",
-        }}
-      >
-        <Paper
-          elevation={24}
-          sx={{
-            padding: isSmallMobile ? 3 : isMobile ? 4 : 5,
-            borderRadius: "20px",
-            width: "100%",
-            maxWidth: "450px",
-            background: "white",
-            boxShadow: "0px 20px 60px rgba(0, 0, 0, 0.3)",
-          }}
-        >
-          {/* Logo on Mobile */}
-          {isMobile && (
-            <Box sx={{ display: "flex", justifyContent: "center", mb: 3 }}>
-              <img
-                src={BarangayIcon}
-                alt="Barangay Logo"
-                style={{ height: "80px" }}
-              />
-            </Box>
-          )}
-
-          {/* Title */}
-          <Typography
-            variant="h4"
-            sx={{
-              fontWeight: "bold",
-              mb: 1,
-              textAlign: "center",
-              color: "#333",
-            }}
-          >
-            Login
-          </Typography>
-
-          <Typography
-            variant="body2"
-            sx={{
-              textAlign: "center",
-              color: "#666",
-              mb: 4,
-            }}
-          >
-            Enter your credentials to access your account
-          </Typography>
-
-          {/* Email Field */}
+      <Box component="form" onSubmit={handleLogin} noValidate>
+        <Stack spacing={2.25}>
           <TextField
             fullWidth
-            label="Email"
+            label="Email Address"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            margin="normal"
-            variant="outlined"
+            disabled={isLoading}
+            sx={inputSx}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
-                  <PersonIcon sx={{ color: "var(--primary-color)" }} />
+                  <EmailIcon sx={{ color: "var(--primary-color)", fontSize: 20 }} />
                 </InputAdornment>
               ),
             }}
-            sx={{
-              mb: 2.5,
-              "& .MuiOutlinedInput-root": {
-                borderRadius: "12px",
-                "&:hover fieldset": {
-                  borderColor: "var(--primary-color)",
-                },
-              },
-            }}
-            disabled={isLoading}
           />
 
-          {/* Password Field */}
           <TextField
             fullWidth
             label="Password"
             type={showPassword ? "text" : "password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            margin="normal"
-            variant="outlined"
+            disabled={isLoading}
+            sx={inputSx}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
-                  <LockIcon sx={{ color: "var(--primary-color)" }} />
+                  <LockIcon sx={{ color: "var(--primary-color)", fontSize: 20 }} />
                 </InputAdornment>
               ),
             }}
-            sx={{
-              mb: 3,
-              "& .MuiOutlinedInput-root": {
-                borderRadius: "12px",
-                "&:hover fieldset": {
-                  borderColor: "var(--primary-color)",
-                },
-              },
-            }}
-            disabled={isLoading}
           />
 
-          {/* Login Button */}
+          <Box sx={{ textAlign: "right", mt: -1 }}>
+            <Box
+              component={Link}
+              to="/public/forgot-password"
+              sx={{
+                color: "var(--primary-color)",
+                fontSize: "0.85rem",
+                fontWeight: 600,
+                textDecoration: "none",
+                "&:hover": { textDecoration: "underline" },
+              }}
+            >
+              Forgot Password?
+            </Box>
+          </Box>
+
           <Button
+            type="submit"
             fullWidth
             variant="contained"
             size="large"
-            onClick={handleLogin}
             disabled={isLoading}
+            startIcon={isLoading ? <CircularProgress size={18} color="inherit" /> : undefined}
             sx={{
               background: "var(--primary-color)",
-              color: "white",
-              fontWeight: "600",
-              padding: "12px 24px",
+              color: "#ffffff",
+              fontWeight: 700,
+              py: 1.45,
               borderRadius: "12px",
-              mb: 2,
-              fontSize: "1rem",
-              transition: "all 0.3s ease",
+              fontSize: "0.975rem",
               textTransform: "none",
+              boxShadow: "0 8px 20px rgba(30, 31, 135, 0.22)",
+              transition: "all 0.2s ease",
               "&:hover": {
-                boxShadow: "0px 10px 25px rgba(70, 106, 190, 0.4)",
-                filter: "brightness(0.85)",
-                transform: "translateY(-2px)",
+                filter: "brightness(0.9)",
+                transform: "translateY(-1px)",
               },
-              "&:disabled": {
-                background: "#ccc",
+              "&.Mui-disabled": {
+                background: "var(--primary-color)",
+                color: "#ffffff",
+                opacity: 0.65,
               },
             }}
           >
             {isLoading ? "Signing in..." : "Sign In"}
           </Button>
-
-          {/* Divider */}
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              mb: 2,
-              gap: 1,
-            }}
-          >
-            <Box sx={{ flex: 1, height: "1px", background: "#ddd" }} />
-            <Typography sx={{ color: "#999", fontSize: "0.85rem" }}>
-              OR
-            </Typography>
-            <Box sx={{ flex: 1, height: "1px", background: "#ddd" }} />
-          </Box>
-
-          {/* Register Link */}
-          <Box sx={{ textAlign: "center" }}>
-            <Typography sx={{ color: "#666", fontSize: "0.95rem" }}>
-              Don't have an account?{" "}
-              <Link
-                to="/public/register"
-                style={{
-                  color: "var(--primary-color)",
-                  fontWeight: "600",
-                  textDecoration: "none",
-                  cursor: "pointer",
-                }}
-                onMouseEnter={(e) => {
-                  e.target.style.textDecoration = "underline";
-                }}
-                onMouseLeave={(e) => {
-                  e.target.style.textDecoration = "none";
-                }}
-              >
-                Register here
-              </Link>
-            </Typography>
-          </Box>
-
-          {/* Footer Note */}
-          <Typography
-            sx={{
-              textAlign: "center",
-              fontSize: "0.75rem",
-              color: "#999",
-              mt: 3,
-            }}
-          >
-            This is a secure login portal. Keep your credentials private.
-          </Typography>
-          <Typography
-            sx={{
-              textAlign: "center",
-              fontSize: "0.75rem",
-              color: "#999",
-              mt: 3,
-            }}
-          >
-            For guest access,{" "}
-            <Link
-              to="/public/main"
-              style={{
-                color: "var(--primary-color)",
-                fontWeight: "600",
-                textDecoration: "none",
-                cursor: "pointer",
-              }}
-              onMouseEnter={(e) => {
-                e.target.style.textDecoration = "underline";
-              }}
-              onMouseLeave={(e) => {
-                e.target.style.textDecoration = "none";
-              }}
-            >
-              Click Guest
-            </Link>
-          </Typography>
-        </Paper>
+        </Stack>
       </Box>
+
+      <Divider sx={{ my: 3 }}>
+        <Typography variant="caption" sx={{ color: "#94a3b8", fontWeight: 600 }}>
+          OR
+        </Typography>
+      </Divider>
+
+      <Stack spacing={1.25} alignItems="center" textAlign="center">
+        <Typography variant="body2" sx={{ color: "#475569" }}>
+          Don&apos;t have an account?{" "}
+          <Box
+            component={Link}
+            to="/public/register"
+            sx={{
+              color: "var(--primary-color)",
+              fontWeight: 700,
+              textDecoration: "none",
+              "&:hover": { textDecoration: "underline" },
+            }}
+          >
+            Register here
+          </Box>
+        </Typography>
+
+        <Typography variant="caption" sx={{ color: "#64748b" }}>
+          Just browsing?{" "}
+          <Box
+            component={Link}
+            to="/public/main"
+            sx={{
+              color: "var(--primary-color)",
+              fontWeight: 600,
+              textDecoration: "none",
+              "&:hover": { textDecoration: "underline" },
+            }}
+          >
+            Continue as Guest
+          </Box>
+        </Typography>
+
+        <Typography variant="caption" sx={{ color: "#94a3b8", pt: 0.5 }}>
+          This is a secure citizen login portal. Keep your credentials private.
+        </Typography>
+      </Stack>
 
       {/* Snackbar */}
       <Snackbar
@@ -462,7 +303,7 @@ const Login = () => {
           {snackbarMessage}
         </Alert>
       </Snackbar>
-    </Box>
+    </AuthShell>
   );
 };
 

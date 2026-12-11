@@ -27,7 +27,6 @@ import {
   MenuItem,
   Popover,
 } from "@mui/material";
-import { useBarangayTheme } from "../theme/BarangayThemeContext";
 import { useNavigate, useLocation, Outlet } from "react-router-dom";
 import { clearAuthData, isAuthenticated } from "../utils/auth";
 import { isAuthenticated as isPublicAuthenticated, logoutUser } from "../api/public/authenticationAPI";
@@ -102,7 +101,6 @@ function PublicRoute({ children }) {
   const [openDialog, setOpenDialog] = React.useState(false);
   const handleOpenDialog = () => setOpenDialog(true);
   const handleCloseDialog = () => setOpenDialog(false);
-  const { barangayInfo } = useBarangayTheme();
 
   useEffect(() => {
     const storedFirstName = localStorage.getItem("public_first_name");
@@ -225,7 +223,7 @@ function PublicRoute({ children }) {
                 display: { xs: "none", lg: "block" },
               }}
             >
-              {barangayInfo.brgy_name || "Barangay..."}
+              Barangay 415, Zone 42
             </Typography>
           </Box>
 

@@ -69,7 +69,6 @@ export default function Citizens() {
   const loadResidents = async () => {
     try {
       const data = await fetchResidents();
-      console.log("Residents loaded:", data);
       setResidents(data || []);
     } catch (err) {
       console.error("Error loading residents:", err);
@@ -84,7 +83,6 @@ export default function Citizens() {
       setLoading(true);
       setCitizensErrorMessage("");
       const data = await fetchCitizens();
-      console.log("Citizens loaded:", data);
       setCitizens(data || []);
       setConnectionError(false);
     } catch (err) {

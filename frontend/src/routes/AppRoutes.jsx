@@ -31,6 +31,8 @@ import PublicProfile from "../pages/public/Profile";
 import PublicLogin from "../pages/public/Login";
 import PublicRegister from "../pages/public/Register";
 import PublicSuccessPending from "../pages/public/SuccessPending";
+import PublicRegisterVerify from "../pages/public/RegisterVerify";
+import PublicForgotPassword from "../pages/public/ForgotPassword";
 import PublicPrivacyPolicy from "../pages/public/PrivacyPolicy";
 import PublicTermsOfService from "../pages/public/TermsOfService";
 
@@ -46,6 +48,8 @@ export default function AppRoutes() {
           <Route element={<PublicRoute />}>
             <Route path="login" element={<PublicLogin />} />
             <Route path="register" element={<PublicRegister />} />
+            <Route path="register-verify" element={<PublicRegisterVerify />} />
+            <Route path="forgot-password" element={<PublicForgotPassword />} />
             <Route path="success" element={<PublicSuccessPending />} />
           </Route>
 

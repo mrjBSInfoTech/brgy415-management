@@ -41,11 +41,7 @@ export const fetchBrgyInfo = async () => {
 
 export const updateBrgyInfo = async (id, formData) => {
   try {
-    const res = await api.put(`/brgyinfo/${id}`, formData, {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    });
+    const res = await api.put(`/brgyinfo/${id}`, formData);
     window.dispatchEvent(new Event("barangay-info-updated"));
     return res.data;
   } catch (error) {

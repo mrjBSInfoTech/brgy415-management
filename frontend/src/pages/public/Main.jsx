@@ -105,7 +105,7 @@ export default function Main() {
   if (!isOnline || connectionError) {
     return (
       <Box sx={{ minWidth: 0 }}>
-        <Helmet titleTemplate="%s - Error">
+        <Helmet titleTemplate="%s - Barangay 415 Zone 42">
           <title>Home</title>
         </Helmet>
         <ErrorCard title="Home Page Unavailable" onRetry={loadMainData} />
@@ -115,7 +115,7 @@ export default function Main() {
 
   return (
     <Box sx={{ minHeight: "100vh", bgcolor: "#f8fafc" }}>
-      <Helmet titleTemplate={`%s - ${barangayInfo.brgy_name}`}>
+      <Helmet titleTemplate="%s - Barangay 415 Zone 42">
         <title>Home</title>
       </Helmet>
 
@@ -143,7 +143,7 @@ export default function Main() {
               fontSize: { xs: "2.25rem", sm: "3.25rem", md: "4rem" },
             }}
           >
-            Discover {barangayInfo.brgy_name || "Barangay 415"}
+            Discover Barangay 415, Zone 42
           </Typography>
 
           <Typography

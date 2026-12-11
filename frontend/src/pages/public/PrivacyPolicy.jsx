@@ -11,7 +11,6 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import { useBarangayTheme } from "../../theme/BarangayThemeContext";
 import { fetchBrgyInfo } from "../../api/private/brgyInfoAPI";
 import Footer from "../../components/public/Footer";
 import ErrorCard from "../../components/public/ErrorCard";
@@ -24,12 +23,11 @@ import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
 import ContactMailOutlinedIcon from "@mui/icons-material/ContactMailOutlined";
 
 export default function PrivacyPolicy() {
-  const { barangayInfo } = useBarangayTheme();
   const [connectionError, setConnectionError] = useState(false);
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== "undefined" ? navigator.onLine !== false : true
   );
-  const brgyName = barangayInfo.brgy_name || "this Barangay ";
+  const brgyName = "Barangay 415, Zone 42";
 
   const checkConnection = async () => {
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
@@ -126,7 +124,7 @@ export default function PrivacyPolicy() {
   if (!isOnline || connectionError) {
     return (
       <Box sx={{ minWidth: 0 }}>
-        <Helmet titleTemplate="%s - Error">
+        <Helmet titleTemplate="%s - Barangay 415 Zone 42">
           <title>Data Privacy Policy (RA 10173)</title>
         </Helmet>
         <ErrorCard title="Privacy Policy Unavailable" onRetry={checkConnection} />
@@ -143,7 +141,7 @@ export default function PrivacyPolicy() {
         flexDirection: "column",
       }}
     >
-      <Helmet titleTemplate={`%s - ${barangayInfo.brgy_name}`}>
+      <Helmet titleTemplate="%s - Barangay 415 Zone 42">
         <title>Data Privacy Policy (RA 10173)</title>
       </Helmet>
 
@@ -203,7 +201,7 @@ export default function PrivacyPolicy() {
             <Divider />
 
             <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7 }}>
-              <strong>{barangayInfo.brgy_name || "this Barangay "}</strong> (Sampaloc, Manila) is committed to protecting the
+              <strong>{brgyName}</strong> (Sampaloc, Manila) is committed to protecting the
               fundamental right to privacy of every resident and citizen using our public community
               portal, in strict adherence to the{" "}
               <strong>Philippine Data Privacy Act of 2012 (RA 10173)</strong> and its Implementing

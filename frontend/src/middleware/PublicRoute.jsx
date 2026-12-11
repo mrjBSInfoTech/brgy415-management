@@ -3,9 +3,16 @@ import { isAuthenticated } from "../utils/auth";
 
 export default function PublicRoute() {
   const location = useLocation();
-  const publicAuthPaths = ["/public/login", "/public/register", "/public/success"];
+  const currentPath = location.pathname.replace(/\/+$/, "");
+  const publicAuthPaths = [
+    "/public/login",
+    "/public/register",
+    "/public/register-verify",
+    "/public/forgot-password",
+    "/public/success",
+  ];
 
-  if (publicAuthPaths.includes(location.pathname)) {
+  if (publicAuthPaths.includes(currentPath)) {
     return <Outlet />;
   }
 

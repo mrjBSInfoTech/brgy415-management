@@ -64,7 +64,6 @@ export default function Resident() {
   const loadHouseholds = async () => {
     try {
       const data = await fetchHouseholds();
-      console.log("Households loaded:", data);
       setHouseholds(data || []);
     } catch (err) {
       console.error("Error loading households:", err);
@@ -79,7 +78,6 @@ export default function Resident() {
       setLoading(true);
       setResidentErrorMessage("");
       const data = await fetchResidents();
-      console.log("Residents loaded:", data);
       setResidents(data || []);
       setConnectionError(false);
     } catch (err) {

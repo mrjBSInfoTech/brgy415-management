@@ -11,7 +11,6 @@ import HomeIcon from "@mui/icons-material/Home";
 import "./Footer.css";
 import { fetchOtherInfo } from "../../api/public/otherInfoAPI";
 import { subscribeConnectionError } from "../../utils/connectionErrorState";
-import { useBarangayTheme } from "../../theme/BarangayThemeContext";
 
 const isSafeUrl = (url) => {
   if (!url || typeof url !== "string") return false;
@@ -21,7 +20,6 @@ const isSafeUrl = (url) => {
 
 const Footer = () => {
   const location = useLocation();
-  const { barangayInfo } = useBarangayTheme();
   const [otherInfo, setOtherInfo] = useState(null);
   const [hasError, setHasError] = useState(false);
   const [isOnline, setIsOnline] = useState(
@@ -110,7 +108,7 @@ const Footer = () => {
           <div className="footer-header-content">
             <div className="footer-logo">
               <HomeIcon className="logo-icon" color="var(--primary-color)" />
-              <h2>{barangayInfo?.brgy_name || "Barangay 415 Zone 42"}</h2>
+              <h2>Barangay 415, Zone 42</h2>
             </div>
           </div>
           <p className="footer-description">
@@ -194,7 +192,7 @@ const Footer = () => {
         {/* Copyright */}
         <div className="footer-copyright">
           <p>
-            &copy; {new Date().getFullYear()} {barangayInfo?.brgy_name || "Barangay 415 Zone 42"}. All Rights
+            &copy; {new Date().getFullYear()} Barangay 415, Zone 42. All Rights
             Reserved.
           </p>
         </div>

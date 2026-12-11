@@ -164,8 +164,6 @@ function AnnouncementForm({
       }
     } else {
       const newDate = getLocalDateString();
-      console.log("Create mode - new date:", newDate);
-      
       setFormData({
         title: "",
         description: "",

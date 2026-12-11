@@ -205,7 +205,7 @@ export default function Profile() {
   if (!isOnline || connectionError) {
     return (
       <Box sx={{ minWidth: 0 }}>
-        <Helmet titleTemplate="%s - Error">
+        <Helmet titleTemplate="%s - Barangay 415 Zone 42">
           <title>Profile</title>
         </Helmet>
         <ErrorCard title="Profile Temporarily Unavailable" onRetry={loadProfileData} />
@@ -222,7 +222,7 @@ export default function Profile() {
           "linear-gradient(135deg, #f5f7ff 0%, #ffffff 55%, #eef1ff 100%)",
       }}
     >
-      <Helmet titleTemplate={`%s - ${barangayInfo?.brgy_name || "Barangay 415"}`}>
+      <Helmet titleTemplate="%s - Barangay 415 Zone 42">
         <title>Profile</title>
       </Helmet>
 

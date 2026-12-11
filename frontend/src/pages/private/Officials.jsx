@@ -128,7 +128,6 @@ export default function Officials() {
         // Load basic officials for Part 1
         data = await fetchOfficials();
       }
-      console.log("Officials loaded:", data);
       setOfficials(data || []);
       setConnectionError(false);
     } catch (err) {
@@ -185,7 +184,6 @@ export default function Officials() {
       setOfficialErrorMessage(""); // Clear previous errors
       if (accessFormMode === "edit" && selectedOfficial?.official_account_id) {
         // Edit existing account - update permissions and optionally password
-        console.log("Updating account with data:", formData);
         const updatePayload = {
           account_type: formData.account_type,
           can_add: formData.can_add ? 1 : 0,
@@ -205,8 +203,6 @@ export default function Officials() {
         showSnackbar("Account updated successfully!", "success");
       } else {
         // Create new account
-        console.log("Creating account with data:", formData);
-
         // Find the official to get position
         const officialData = officials.find(
           (o) => o.official_id === parseInt(formData.official_id),
