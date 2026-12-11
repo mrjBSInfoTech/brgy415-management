@@ -184,30 +184,63 @@ function PublicRoute({ children }) {
         position="sticky"
         sx={{
           backgroundColor: "var(--primary-color)",
-          padding: { xs: "4px 10px", lg: "8px 20px" },
+          padding: { xs: "4px 6px", sm: "4px 10px", lg: "8px 20px" },
         }}
         elevation={0}
       >
-        <Toolbar sx={{ display: "flex", justifyContent: "space-between" }}>
+        <Toolbar
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 1,
+            px: { xs: 0.5, sm: 2 },
+          }}
+        >
           {/* LEFT SIDE - Logo & Brand */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+          <Box
+            component="button"
+            type="button"
+            aria-label="Go to Barangay 415, Zone 42 home page"
+            onClick={() => {
+              handleNavigation("/public/main");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: { xs: 1, sm: 1.5, lg: 2 },
+              minWidth: 0,
+              background: "transparent",
+              border: 0,
+              padding: 0,
+              cursor: "pointer",
+              textAlign: "left",
+              color: "inherit",
+              "&:focus-visible": {
+                outline: "2px solid rgba(255,255,255,0.85)",
+                outlineOffset: 4,
+                borderRadius: 1,
+              },
+            }}
+          >
             <Box
               sx={{
                 backgroundColor: "white",
                 borderRadius: "50%",
-                height: 50,
+                height: { xs: 40, sm: 46, lg: 50 },
+                width: { xs: 40, sm: 46, lg: 50 },
                 flexShrink: 0,
-                width: 50,
                 display: "flex",
                 justifyContent: "center",
                 alignItems: "center",
               }}
             >
               <BarangayLogo
-                alt="logo"
-                style={{
-                  width: 50,
-                  height: 50,
+                alt="Barangay 415, Zone 42 logo"
+                sx={{
+                  width: { xs: 40, sm: 46, lg: 50 },
+                  height: { xs: 40, sm: 46, lg: 50 },
                   position: "relative",
                   bottom: 2,
                 }}
@@ -216,11 +249,13 @@ function PublicRoute({ children }) {
 
             <Typography
               variant="h6"
+              noWrap
               sx={{
                 fontWeight: "bold",
                 color: "#fff",
-                // Show brand name on iPad Pro and Desktop (lg breakpoint)
-                display: { xs: "none", lg: "block" },
+                display: "block",
+                fontSize: { xs: "0.92rem", sm: "1.1rem", md: "1.2rem", lg: "1.25rem" },
+                lineHeight: 1.2,
               }}
             >
               Barangay 415, Zone 42
@@ -394,7 +429,7 @@ function PublicRoute({ children }) {
           </Box>
 
           {/* MOBILE/TABLET BUTTONS (Visible below LG breakpoint) */}
-          <Box sx={{ display: { xs: "flex", lg: "none" }, gap: 1 }}>
+          <Box sx={{ display: { xs: "flex", lg: "none" }, gap: { xs: 0.5, sm: 1 }, flexShrink: 0 }}>
             <IconButton
               onClick={() => setSearchOpen(!searchOpen)}
               sx={{ color: "#fff" }}
