@@ -57,24 +57,82 @@ export function verifyOtp(purpose, email, inputOtp) {
   return { valid: true, payload: record.payload };
 }
 
+function buildOtpHtml(otp, purposeLabel) {
+  return `
+    <div style="font-family: Arial, sans-serif; padding: 16px;">
+      <h2>${purposeLabel}</h2>
+      <p>Use the 6-digit code below to continue. It expires in <strong>5 minutes</strong>:</p>
+      <h1 style="letter-spacing: 6px; color: #1e1f87;">${otp}</h1>
+      <p style="color: #666; font-size: 12px;">If you did not request this, you can safely ignore this email.</p>
+    </div>
+  `;
+}
+
+async function sendViaWebhook({ to, subject, html, senderName }) {
+  const webhookUrl = (process.env.EMAIL_WEBHOOK_URL || "").trim();
+  const webhookSecret = (process.env.EMAIL_WEBHOOK_SECRET || "").trim();
+
+  if (!webhookUrl) {
+    throw new Error("EMAIL_WEBHOOK_URL is missing.");
+  }
+
+  const response = await fetch(webhookUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    redirect: "follow",
+    signal: AbortSignal.timeout(12000),
+    body: JSON.stringify({
+      secret: webhookSecret,
+      to,
+      subject,
+      html,
+      senderName,
+    }),
+  });
+
+  const text = await response.text();
+  let data = null;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    // Non-JSON response (for example, an Apps Script permission/login HTML page)
+  }
+
+  if (!response.ok || !data?.ok) {
+    throw new Error(
+      data?.error ||
+        `Email webhook failed (HTTP ${response.status}). Check Apps Script access ("Anyone") and EMAIL_WEBHOOK_SECRET.`,
+    );
+  }
+}
+
 export async function sendOtpEmail(toEmail, otp, purposeLabel) {
-  const { user, pass, senderName } = getEmailConfig();
+  const senderName = (
+    process.env.EMAIL_SENDER_NAME || "Barangay 415, Zone 42 Portal"
+  ).trim();
+  const subject = `Your Verification Code (${purposeLabel})`;
+  const html = buildOtpHtml(otp, purposeLabel);
+
+  // Use HTTPS webhook (Google Apps Script) when configured so Railway never blocks SMTP ports
+  if ((process.env.EMAIL_WEBHOOK_URL || "").trim()) {
+    await sendViaWebhook({ to: toEmail, subject, html, senderName });
+    return;
+  }
+
+  // Local fallback: Gmail SMTP via Nodemailer
+  const { user, pass } = getEmailConfig();
   const transporter = nodemailer.createTransport({
     service: "gmail",
     auth: { user, pass },
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 10000,
   });
 
   await transporter.sendMail({
     from: `"${senderName}" <${user}>`,
     to: toEmail,
-    subject: `Your Verification Code (${purposeLabel})`,
-    html: `
-      <div style="font-family: Arial, sans-serif; padding: 16px;">
-        <h2>${purposeLabel}</h2>
-        <p>Use the 6-digit code below to continue. It expires in <strong>5 minutes</strong>:</p>
-        <h1 style="letter-spacing: 6px; color: #1e1f87;">${otp}</h1>
-        <p style="color: #666; font-size: 12px;">If you did not request this, you can safely ignore this email.</p>
-      </div>
-    `,
+    subject,
+    html,
   });
 }

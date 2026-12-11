@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getUploadUrl } from "../../../utils/apiConfig";
+import { getUploadUrl, handleImageError } from "../../../utils/apiConfig";
 import {
   Box,
   Button,
@@ -96,12 +96,7 @@ export default function ResidentCard({ residents, onEdit, onDelete, households =
                   ? getUploadUrl("uploadResident", resident.image)
                   : getUploadUrl("uploadResident", "profile.jpg")
               }
-              onError={(e) => {
-                console.error("Image failed to load:", resident.image);
-                e.target.onerror = null;
-                e.target.src =
-                  "https://via.placeholder.com/250x150?text=No+Image";
-              }}
+              onError={handleImageError}
               alt={resident.first_name}
             />
           </Box>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getUploadUrl } from "../../../utils/apiConfig";
+import { getUploadUrl, handleImageError } from "../../../utils/apiConfig";
 import {
   Box,
   Button,
@@ -79,12 +79,7 @@ export default function OfficialCard({ officials, columns}) {
                   ? getUploadUrl("uploadOfficial", official.image)
                   : getUploadUrl("uploadOfficial", "profile.jpg")
               }
-              onError={(e) => {
-                console.error("Image failed to load:", official.image);
-                e.target.onerror = null;
-                e.target.src =
-                  "https://via.placeholder.com/250x150?text=No+Image";
-              }}
+              onError={handleImageError}
               alt={official.first_name}
             />
           </Box>

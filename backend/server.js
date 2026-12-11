@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import fs from "fs";
 import path from "path";
 import { fileURLToPath } from 'url';
 import bcrypt from "bcryptjs";
@@ -93,13 +94,41 @@ app.use(express.json());
 app.use(cookieMiddleware);
 
 // Serve static files with absolute path and cross-origin resource policy
+const uploadsDir = path.resolve(__dirname, "uploads");
 app.use(
   "/uploads",
   (req, res, next) => {
     res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
     next();
   },
-  express.static(path.join(__dirname, "uploads"))
+  express.static(uploadsDir),
+  (req, res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD") return next();
+    let decodedPath;
+    try {
+      decodedPath = decodeURIComponent(req.path || "");
+    } catch {
+      return next();
+    }
+    const relPath = decodedPath.replace(/^\/+/, "");
+    if (!relPath || relPath.includes("..")) return next();
+
+    const dirPart = path.dirname(relPath);
+    const filePart = path.basename(relPath);
+    const targetDir = path.resolve(uploadsDir, dirPart === "." ? "" : dirPart);
+    const isInsideUploads =
+      targetDir === uploadsDir || targetDir.startsWith(uploadsDir + path.sep);
+    if (!isInsideUploads) return next();
+
+    fs.readdir(targetDir, (err, entries) => {
+      if (err || !entries) return next();
+      const match = entries.find(
+        (entry) => entry.toLowerCase() === filePart.toLowerCase(),
+      );
+      if (!match) return next();
+      return res.sendFile(path.join(targetDir, match));
+    });
+  }
 );
 
 // Root route (just to test if server runs)

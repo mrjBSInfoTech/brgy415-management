@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getUploadUrl } from "../../../utils/apiConfig";
+import { getUploadUrl, handleImageError, NO_IMAGE_PLACEHOLDER } from "../../../utils/apiConfig";
 import {
   Avatar,
   Box,
@@ -155,8 +155,9 @@ export default function AnnouncementCard({ announcements, onEdit, onDelete }) {
               image={
                 announcement.image
                   ? getUploadUrl("uploadAnnouncement", announcement.image)
-                  : "https://via.placeholder.com/600x400?text=No+Image"
+                  : NO_IMAGE_PLACEHOLDER
               }
+              onError={handleImageError}
               alt={announcement.title}
             />
           </Box>

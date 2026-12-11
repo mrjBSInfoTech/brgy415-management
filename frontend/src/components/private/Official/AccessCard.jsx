@@ -1,5 +1,5 @@
 import { useState, memo } from "react";
-import { getUploadUrl } from "../../../utils/apiConfig";
+import { getUploadUrl, handleImageError } from "../../../utils/apiConfig";
 import {
   Box,
   Button,
@@ -104,12 +104,7 @@ const AccessCardItem = memo(function AccessCardItem({
                 : getUploadUrl("uploadOfficial", "profile.jpg")
             }
             loading="lazy"
-            onError={(e) => {
-              console.error("Image failed to load:", official.image);
-              e.target.onerror = null;
-              e.target.src =
-                "https://via.placeholder.com/250x200?text=No+Image";
-            }}
+            onError={handleImageError}
             alt={official.first_name}
           />
         </Box>

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { getUploadUrl } from "../../../utils/apiConfig";
+import { getUploadUrl, handleImageError } from "../../../utils/apiConfig";
 import {
   Box,
   Button,
@@ -70,11 +70,7 @@ export default function SupplierCard({ supplier, onEdit, onDelete }) {
               : getUploadUrl("uploadSupplier", "profile.jpg")
           }
           alt={supplier.name}
-          onError={(e) => {
-            console.error("Image failed to load:", supplier.image);
-            e.target.onerror = null;
-            e.target.src = "https://via.placeholder.com/250x150?text=No+Image";
-          }}
+          onError={handleImageError}
         />
       </Box>
       {/*  "https://via.placeholder.com/250x150?text=No+Image" //Alternative image if no image is found*/} 
