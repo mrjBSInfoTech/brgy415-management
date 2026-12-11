@@ -17,7 +17,9 @@ const handleError = (error) => {
       error.response.data.message ||
       error.response.data.error ||
       "Server responded with an error";
-    throw new Error(errorMsg);
+    const err = new Error(errorMsg);
+    err.response = error.response;
+    throw err;
   } else if (error.request) {
     console.error("No response from server:", error.message);
     throw new Error(

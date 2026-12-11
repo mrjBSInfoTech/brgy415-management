@@ -56,7 +56,7 @@ router.post("/login", (req, res) => {
         role: "private",
       },
       process.env.JWT_SECRET,
-      { expiresIn: "1d", algorithm: "HS256" }
+      { expiresIn: "1h", algorithm: "HS256" }
     );
 
     res.cookie("private_token", token, getAuthCookieOptions(1));

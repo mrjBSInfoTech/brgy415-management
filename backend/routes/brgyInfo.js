@@ -1,5 +1,6 @@
 import express from "express";
 import db from "../database/db.js";
+import { authenticateToken } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
@@ -13,7 +14,7 @@ router.get("/", (req, res) => {
 });
 
 // Update Barangay Info
-router.put("/:id", (req, res) => {
+router.put("/:id", authenticateToken, (req, res) => {
   const { id } = req.params;
   const { mission, vision, about, color_scheme } = req.body;
 

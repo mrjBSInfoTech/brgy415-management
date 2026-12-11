@@ -24,7 +24,7 @@ import {
   Person as PersonIcon,
   Lock as LockIcon,
 } from "@mui/icons-material";
-import { loginUser } from "../../api/private/authenticationAPI";
+import { getOfficialProfile, loginUser } from "../../api/private/authenticationAPI";
 import BarangayIcon from "../../assets/BarangayIcon.png";
 import { clearAuthData, isAuthenticated, setToken } from "../../utils/auth";
 
@@ -45,11 +45,28 @@ const Login = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
-  // Check if user is already logged in
+  // Check if user is already logged in with a valid server session
   useEffect(() => {
-    if (isAuthenticated("private")) {
-      navigate("/private/dashboard", { replace: true });
-    }
+    if (!isAuthenticated("private")) return;
+
+    let active = true;
+    getOfficialProfile()
+      .then(() => {
+        if (active) {
+          navigate("/private/dashboard", { replace: true });
+        }
+      })
+      .catch((error) => {
+        if (!active) return;
+        const httpStatus = error?.response?.status;
+        if (httpStatus === 401 || httpStatus === 403) {
+          clearAuthData("private");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, [navigate]);
 
   // Snackbar handlers

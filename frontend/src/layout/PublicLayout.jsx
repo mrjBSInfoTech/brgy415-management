@@ -29,7 +29,7 @@ import {
 } from "@mui/material";
 import { useNavigate, useLocation, Outlet } from "react-router-dom";
 import { clearAuthData, isAuthenticated } from "../utils/auth";
-import { isAuthenticated as isPublicAuthenticated, logoutUser } from "../api/public/authenticationAPI";
+import { getPublicProfile, isAuthenticated as isPublicAuthenticated, logoutUser } from "../api/public/authenticationAPI";
 // Icons
 import AccountCircleIcon from "@mui/icons-material/AccountCircle";
 import SearchIcon from "@mui/icons-material/Search";
@@ -86,6 +86,7 @@ function PublicRoute({ children }) {
   ];
 
   const buttonRefs = useRef([]);
+  const lastVerifiedAtRef = useRef(0);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -103,23 +104,89 @@ function PublicRoute({ children }) {
   const handleCloseDialog = () => setOpenDialog(false);
 
   useEffect(() => {
-    const storedFirstName = localStorage.getItem("public_first_name");
-    const storedLastName = localStorage.getItem("public_last_name");
-    const storedEmail = localStorage.getItem("public_email");
-    const storedContact = localStorage.getItem("public_contact");
-    const storedType = localStorage.getItem("public_type");
-    const storedStatus = localStorage.getItem("public_status");
-    const storedDateCreated = localStorage.getItem("public_date_created");
+    const syncFromStorage = () => {
+      setFirstName(localStorage.getItem("public_first_name") || "");
+      setLastName(localStorage.getItem("public_last_name") || "");
+      setEmail(localStorage.getItem("public_email") || "");
+      setContact(localStorage.getItem("public_contact") || "");
+      setType(localStorage.getItem("public_type") || "");
+      setStatus(localStorage.getItem("public_status") || "");
+      setDateCreated(localStorage.getItem("public_date_created") || "");
+      setLoggedIn(isPublicAuthenticated());
+    };
 
-    setFirstName(storedFirstName || "");
-    setLastName(storedLastName || "");
-    setEmail(storedEmail || "");
-    setContact(storedContact || "");
-    setType(storedType || "");
-    setStatus(storedStatus || "");
-    setDateCreated(storedDateCreated || "");
-    setLoggedIn(isPublicAuthenticated());
-  }, []);
+    syncFromStorage();
+
+    let active = true;
+
+    const verifyPublicSession = async ({ force = false } = {}) => {
+      if (!isPublicAuthenticated()) return;
+      const now = Date.now();
+      if (!force && now - lastVerifiedAtRef.current < 30000) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+
+      try {
+        const liveProfile = await getPublicProfile();
+        if (!active || !liveProfile) return;
+        lastVerifiedAtRef.current = Date.now();
+        localStorage.setItem("public_logged_in", "true");
+        if (liveProfile.first_name !== undefined) {
+          localStorage.setItem("public_first_name", liveProfile.first_name || "");
+        }
+        if (liveProfile.last_name !== undefined) {
+          localStorage.setItem("public_last_name", liveProfile.last_name || "");
+        }
+        if (liveProfile.email !== undefined) {
+          localStorage.setItem("public_email", liveProfile.email || "");
+        }
+        if (liveProfile.contact !== undefined) {
+          localStorage.setItem("public_contact", liveProfile.contact || "");
+        }
+        if (liveProfile.type !== undefined) {
+          localStorage.setItem("public_type", liveProfile.type || "");
+        }
+        if (liveProfile.status !== undefined) {
+          localStorage.setItem("public_status", liveProfile.status || "");
+        }
+        if (liveProfile.date_created !== undefined) {
+          localStorage.setItem("public_date_created", liveProfile.date_created || "");
+        }
+        syncFromStorage();
+      } catch (error) {
+        if (!active) return;
+        const httpStatus = error?.response?.status;
+        if (httpStatus === 401 || httpStatus === 403) {
+          clearAuthData("public");
+          syncFromStorage();
+          window.dispatchEvent(new Event("public-auth-changed"));
+          if (location.pathname.replace(/\/+$/, "") === "/public/profile") {
+            navigate("/public/login", { replace: true });
+          }
+        }
+      }
+    };
+
+    verifyPublicSession({ force: lastVerifiedAtRef.current === 0 });
+
+    const handleResume = () => {
+      if (document.visibilityState === "visible") {
+        verifyPublicSession();
+      }
+    };
+    const handleOnline = () => verifyPublicSession({ force: true });
+
+    window.addEventListener("public-auth-changed", syncFromStorage);
+    window.addEventListener("focus", handleResume);
+    window.addEventListener("online", handleOnline);
+    document.addEventListener("visibilitychange", handleResume);
+    return () => {
+      active = false;
+      window.removeEventListener("public-auth-changed", syncFromStorage);
+      window.removeEventListener("focus", handleResume);
+      window.removeEventListener("online", handleOnline);
+      document.removeEventListener("visibilitychange", handleResume);
+    };
+  }, [location.pathname, navigate]);
 
   const handleLogout = async () => {
     await logoutUser();

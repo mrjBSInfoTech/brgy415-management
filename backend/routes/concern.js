@@ -41,7 +41,7 @@ export const classifyMessageLocally = (text) => {
 };
 
 const triggerEspAlert = async (urgency) => {
-  if (!["High", "Medium"].includes(urgency)) return null;
+  if (urgency !== "High") return null;
   try {
     const delivery = await alarm.sendAlert(urgency);
     if (!["confirmed", "sent"].includes(delivery.status)) {

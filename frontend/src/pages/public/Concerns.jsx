@@ -36,7 +36,7 @@ import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import { addConcern } from "../../api/public/concernsAPI";
 import { fetchOtherInfo } from "../../api/public/otherInfoAPI";
-import { isAuthenticated as checkIsAuthenticated } from "../../utils/auth";
+import { clearAuthData, isAuthenticated as checkIsAuthenticated } from "../../utils/auth";
 import Footer from "../../components/public/Footer";
 import ErrorCard from "../../components/public/ErrorCard";
 import { useBarangayTheme } from "../../theme/BarangayThemeContext";
@@ -121,8 +121,12 @@ export default function Concerns() {
   }, [attachment]);
 
   useEffect(() => {
-    const storedLoggedIn = checkIsAuthenticated("public");
-    setLoggedIn(!!storedLoggedIn);
+    const syncAuth = () => {
+      setLoggedIn(!!checkIsAuthenticated("public"));
+    };
+    syncAuth();
+    window.addEventListener("public-auth-changed", syncAuth);
+    return () => window.removeEventListener("public-auth-changed", syncAuth);
   }, []);
 
   const handleSubmitConcern = async () => {
@@ -143,7 +147,15 @@ export default function Concerns() {
       setFormData({ message_type: "", message: "" });
       setAttachment(null);
     } catch (err) {
-      showSnackbar(err.message || "Error saving concern", "error");
+      const httpStatus = err?.response?.status;
+      if (httpStatus === 401 || httpStatus === 403) {
+        clearAuthData("public");
+        setLoggedIn(false);
+        window.dispatchEvent(new Event("public-auth-changed"));
+        showSnackbar("Your session has expired. Please log in again.", "error");
+      } else {
+        showSnackbar(err.message || "Error saving concern", "error");
+      }
     } finally {
       setIsSubmitting(false);
     }

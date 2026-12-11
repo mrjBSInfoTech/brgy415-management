@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
+import { useNavigate } from "react-router-dom";
 import {
   Alert,
   Avatar,
@@ -25,11 +26,13 @@ import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
 
 import { changePassword, getPublicProfile } from "../../api/public/authenticationAPI";
+import { clearAuthData, isAuthenticated } from "../../utils/auth";
 import ChangePassword from "../../components/public/Profile/ChangePassword";
 import ErrorCard from "../../components/public/ErrorCard";
 import { useBarangayTheme } from "../../theme/BarangayThemeContext";
 
 export default function Profile() {
+  const navigate = useNavigate();
   const { barangayInfo } = useBarangayTheme();
   const [profile, setProfile] = useState({});
   const [openPasswordForm, setOpenPasswordForm] = useState(false);
@@ -50,6 +53,11 @@ export default function Profile() {
   };
 
   const loadProfileData = async () => {
+    if (!isAuthenticated("public")) {
+      navigate("/public/login", { replace: true });
+      return;
+    }
+
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       setIsOnline(false);
       setConnectionError(true);
@@ -84,6 +92,13 @@ export default function Profile() {
         }));
       }
     } catch (error) {
+      const httpStatus = error?.response?.status;
+      if (httpStatus === 401 || httpStatus === 403) {
+        clearAuthData("public");
+        window.dispatchEvent(new Event("public-auth-changed"));
+        navigate("/public/login", { replace: true });
+        return;
+      }
       if (!error.response) {
         setConnectionError(true);
       }
