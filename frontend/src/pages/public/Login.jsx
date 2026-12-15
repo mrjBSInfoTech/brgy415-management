@@ -22,7 +22,7 @@ import {
   VisibilityOff,
 } from "@mui/icons-material";
 import { loginUser } from "../../api/public/authenticationAPI";
-import { clearAuthData, setToken } from "../../utils/auth";
+import { claimActiveTabSession, clearAuthData, setToken } from "../../utils/auth";
 import AuthShell from "../../components/public/AuthShell";
 import ErrorCard from "../../components/public/ErrorCard";
 
@@ -108,6 +108,7 @@ const Login = () => {
 
       clearAuthData("public");
       setToken("public");
+      claimActiveTabSession("public");
 
       localStorage.setItem("public_email", data.email);
       localStorage.setItem("public_type", data.type);

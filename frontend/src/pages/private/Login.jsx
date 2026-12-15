@@ -26,7 +26,13 @@ import {
 } from "@mui/icons-material";
 import { getOfficialProfile, loginUser } from "../../api/private/authenticationAPI";
 import BarangayIcon from "../../assets/BarangayIcon.png";
-import { clearAuthData, isAuthenticated, setToken } from "../../utils/auth";
+import {
+  claimActiveTabSession,
+  clearAuthData,
+  isAuthenticated,
+  isTabSessionOwner,
+  setToken,
+} from "../../utils/auth";
 
 // Slide Transition for Snackbar
 function SlideTransition(props) {
@@ -47,7 +53,7 @@ const Login = () => {
 
   // Check if user is already logged in with a valid server session
   useEffect(() => {
-    if (!isAuthenticated("private")) return;
+    if (!isAuthenticated("private") || !isTabSessionOwner("private")) return;
 
     let active = true;
     getOfficialProfile()
@@ -106,6 +112,7 @@ const Login = () => {
 
       clearAuthData("private");
       setToken("private");
+      claimActiveTabSession("private");
 
       localStorage.setItem("private_official_account_id", data.official_account_id);
       localStorage.setItem("private_password_changed", data.password_changed);

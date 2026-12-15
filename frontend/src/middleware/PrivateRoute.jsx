@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { Box, CircularProgress } from "@mui/material";
 import { getOfficialProfile } from "../api/private/authenticationAPI";
-import { clearAuthData, isAuthenticated } from "../utils/auth";
+import {
+  clearAuthData,
+  isAuthenticated,
+  isTabSessionOwner,
+  subscribeToTabSessionConflict,
+} from "../utils/auth";
 
 const syncPrivateStorage = (profile) => {
   if (!profile) return;
@@ -44,9 +49,16 @@ const syncPrivateStorage = (profile) => {
 
 export default function PrivateRoute() {
   const location = useLocation();
-  const hasLocalSession = isAuthenticated("private");
+  const hasLocalSession = isAuthenticated("private") && isTabSessionOwner("private");
   const [status, setStatus] = useState(hasLocalSession ? "checking" : "unauthorized");
   const lastVerifiedAtRef = useRef(0);
+
+  useEffect(() => {
+    return subscribeToTabSessionConflict("private", () => {
+      // Kick this older tab back to /private/login without deleting Tab 2's new session
+      setStatus("unauthorized");
+    });
+  }, []);
 
   useEffect(() => {
     if (!hasLocalSession) {

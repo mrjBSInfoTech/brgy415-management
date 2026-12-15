@@ -160,3 +160,77 @@ export function removeToken(section) {
     localStorage.removeItem("auth_section");
   }
 }
+
+const TAB_ID_KEY = "app_tab_id";
+export const ACTIVE_SESSION_KEY = "active_auth_session";
+
+/**
+ * 1. Gives each browser tab its own unique ID (sessionStorage is per-tab).
+ */
+export function getTabId() {
+  let tabId = sessionStorage.getItem(TAB_ID_KEY);
+  if (!tabId) {
+    tabId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    sessionStorage.setItem(TAB_ID_KEY, tabId);
+  }
+  return tabId;
+}
+
+/**
+ * 2. Called when a user logs in on the current tab.
+ *    - Clears the opposite panel's localStorage keys.
+ *    - Writes this tab's ID to localStorage so all other tabs get notified.
+ */
+export function claimActiveTabSession(section) {
+  const otherSection = section === "private" ? "public" : "private";
+  clearAuthData(otherSection);
+
+  const sessionInfo = {
+    tabId: getTabId(),
+    section, // "public" or "private"
+    timestamp: Date.now(),
+  };
+  localStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify(sessionInfo));
+}
+
+/**
+ * 3. Checks if THIS tab is still the owner of the active session.
+ */
+export function isTabSessionOwner(section) {
+  try {
+    const raw = localStorage.getItem(ACTIVE_SESSION_KEY);
+    if (!raw) return true;
+    const session = JSON.parse(raw);
+    return session.tabId === getTabId() && session.section === section;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 4. Listens for another tab logging in (or logging out).
+ *    Runs `onSessionTakenOver(newSession)` in the old tab.
+ */
+export function subscribeToTabSessionConflict(section, onSessionTakenOver) {
+  const handleStorage = (event) => {
+    if (event.key !== ACTIVE_SESSION_KEY) return;
+
+    if (!event.newValue) {
+      onSessionTakenOver(null);
+      return;
+    }
+
+    try {
+      const nextSession = JSON.parse(event.newValue);
+      // Another tab logged in (either opposite panel OR same panel)
+      if (nextSession.tabId !== getTabId() || nextSession.section !== section) {
+        onSessionTakenOver(nextSession);
+      }
+    } catch {
+      onSessionTakenOver(null);
+    }
+  };
+
+  window.addEventListener("storage", handleStorage);
+  return () => window.removeEventListener("storage", handleStorage);
+}

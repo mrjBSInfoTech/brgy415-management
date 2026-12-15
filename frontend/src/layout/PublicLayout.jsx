@@ -28,7 +28,12 @@ import {
   Popover,
 } from "@mui/material";
 import { useNavigate, useLocation, Outlet } from "react-router-dom";
-import { clearAuthData, isAuthenticated } from "../utils/auth";
+import {
+  clearAuthData,
+  isAuthenticated,
+  isTabSessionOwner,
+  subscribeToTabSessionConflict,
+} from "../utils/auth";
 import { getPublicProfile, isAuthenticated as isPublicAuthenticated, logoutUser } from "../api/public/authenticationAPI";
 // Icons
 import AccountCircleIcon from "@mui/icons-material/AccountCircle";
@@ -112,7 +117,7 @@ function PublicRoute({ children }) {
       setType(localStorage.getItem("public_type") || "");
       setStatus(localStorage.getItem("public_status") || "");
       setDateCreated(localStorage.getItem("public_date_created") || "");
-      setLoggedIn(isPublicAuthenticated());
+      setLoggedIn(isPublicAuthenticated() && isTabSessionOwner("public"));
     };
 
     syncFromStorage();
@@ -120,7 +125,7 @@ function PublicRoute({ children }) {
     let active = true;
 
     const verifyPublicSession = async ({ force = false } = {}) => {
-      if (!isPublicAuthenticated()) return;
+      if (!isPublicAuthenticated() || !isTabSessionOwner("public")) return;
       const now = Date.now();
       if (!force && now - lastVerifiedAtRef.current < 30000) return;
       if (typeof navigator !== "undefined" && navigator.onLine === false) return;
@@ -220,6 +225,21 @@ function PublicRoute({ children }) {
     setMobileOpen(false);
     setSearchOpen(false);
   };
+
+  useEffect(() => {
+    return subscribeToTabSessionConflict("public", () => {
+      if (!loggedIn) return;
+      // Update this tab's UI to logged-out state (do NOT call backend /logout
+      // because Tab 2 may have just logged in)
+      setLoggedIn(false);
+      setFirstName("");
+      setLastName("");
+      window.dispatchEvent(new Event("public-auth-changed"));
+
+      // Redirect to public login so the user clearly sees they were logged out
+      navigate("/public/login", { replace: true });
+    });
+  }, [loggedIn, navigate]);
 
   // Add this inside your Headers component
   useEffect(() => {

@@ -94,6 +94,7 @@ router.post("/login", (req, res) => {
       { expiresIn: "1d", algorithm: "HS256" }
     );
 
+    res.clearCookie("private_token", clearAuthCookieOptions()); // Log out any official session
     res.cookie("public_token", token, getAuthCookieOptions(10));
 
     res.json({
